@@ -5,6 +5,7 @@ node_modules/
 data/
 data-backup-*/
 data-*/
+.ci-data/
 
 # 测试与调试产物
 .tmp/

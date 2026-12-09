@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+jobs:
+  test:
+    name: 测试（Node ${{ matrix.node }}）
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    strategy:
+      fail-fast: false
+      matrix:
+        node: [18, 20, 22]
+    env:
+      # 用独立数据目录，不碰仓库里的 data/
+      DATA_DIR: ${{ github.workspace }}/.ci-data
+      VAULT_PASSWORD: test1234
+
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: ${{ matrix.node }}
+          cache: npm
+
+      - run: npm ci
+
+      # 无头浏览器测试需要 Chrome，跑器上通常自带，逐个探测
+      - name: 定位 Chrome
+        run: |
+          for p in /usr/bin/google-chrome /usr/bin/google-chrome-stable /usr/bin/chromium /usr/bin/chromium-browser; do
+            if [ -x "$p" ]; then
+              echo "CHROME_PATH=$p" >> "$GITHUB_ENV"
+              echo "使用 $p"
+              break
+            fi
+          done
+
+      - name: 启动服务
+        run: |
+          node server/index.js > /tmp/server.log 2>&1 &
+          echo $! > /tmp/server.pid
+
+      - name: 初始化配置库
+        run: node test/bootstrap.js
+
+      - name: 终端 / SFTP / HTTP
+        run: |
+          node test/e2e.js
+          node test/sftp-test.js
+          node test/http-test.js
+
+      - name: 界面流程
+        env:
+          SKIP_LOCK: '1'
+        run: node test/ui-smoke.js
+
+      - name: 联动竞态（模拟 700ms 远端延迟）
+        env:
+          SKIP_LOCK: '1'
+          MOCK_SFTP_LATENCY: '700'
+        run: node test/ui-sync-race.js
+
+      - name: 失败时输出服务日志
+        if: failure()
+        run: |
+          echo "===== server.log ====="
+          tail -80 /tmp/server.log || true
+          echo "===== 数据目录 ====="
+          ls -la "$DATA_DIR" || true
+
+      - name: 上传失败截图
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: screenshots-node${{ matrix.node }}
+          path: .tmp/*.png
+          if-no-files-found: ignore

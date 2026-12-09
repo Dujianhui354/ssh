@@ -9,11 +9,17 @@
     "start": "node server/index.js",
     "dev": "node --watch server/index.js",
     "mock": "node test/mock-ssh.js",
+    "bootstrap": "node test/bootstrap.js",
+    "test": "node test/e2e.js && node test/sftp-test.js && node test/http-test.js",
     "test:e2e": "node test/e2e.js",
     "test:sftp": "node test/sftp-test.js",
     "test:http": "node test/http-test.js",
     "test:ui": "node test/ui-smoke.js",
-    "test:race": "node test/ui-sync-race.js"
+    "test:race": "node test/ui-sync-race.js",
+    "test:all": "npm test && npm run test:ui && npm run test:race"
+  },
+  "engines": {
+    "node": ">=18"
   },
   "dependencies": {
     "@xterm/addon-fit": "^0.10.0",
