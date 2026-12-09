@@ -1,5 +1,8 @@
 # SSH Console
 
+[![CI](https://github.com/Dujianhui354/ssh/actions/workflows/ci.yml/badge.svg)](https://github.com/Dujianhui354/ssh/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
 浏览器里的 SSH 客户端。单进程 Node 服务，打开网页就能连服务器：左边终端、右边文件管理，`cd` 时两边自动联动。
 
 不需要装客户端软件，也不需要额外数据库——主机配置和凭据存在本地，用主密码加密。
@@ -59,8 +62,21 @@ npm start
 | `npm run test:http` | 批量执行与上传下载 |
 | `npm run test:ui` | 无头 Chrome 走完整界面流程并截图 |
 | `npm run test:race` | 联动竞态：远端慢时 `cd` 不能被晚到的首页请求抢走 |
+| `npm test` | 一次跑完终端 / SFTP / HTTP 三套（无需浏览器） |
+| `npm run test:all` | 全部五套 |
+| `npm run bootstrap` | 测试前置：等待服务就绪、初始化配置库、建测试主机 |
+
+跑测试前服务要在 7788 上启动着，配置库需要已解锁。`npm run bootstrap` 会把这两件事都准备好。
 
 Windows 上还可以直接运行 `restart.bat`：自动结束占用 7788 的旧进程再启动。
+
+## CI
+
+推送到 `main` 或提 PR 时自动运行 [`.github/workflows/ci.yml`](.github/workflows/ci.yml)：
+
+- Node 18 / 20 / 22 三版本矩阵
+- 五套测试全覆盖，含无头 Chrome 的界面流程与联动竞态
+- 失败时自动上传服务端日志和界面截图作为 artifact
 
 ## 配置
 
