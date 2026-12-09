@@ -10,7 +10,6 @@ data-*/
 # 测试与调试产物
 .tmp/
 *.log
-test/mock-host-key.pem
 
 # 编辑器 / 系统
 .vscode/
