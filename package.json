@@ -1,0 +1,26 @@
+{
+  "name": "ssh-console",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Browser-based SSH console with terminal, SFTP and quick commands",
+  "main": "server/index.js",
+  "type": "commonjs",
+  "scripts": {
+    "start": "node server/index.js",
+    "dev": "node --watch server/index.js",
+    "mock": "node test/mock-ssh.js",
+    "test:e2e": "node test/e2e.js",
+    "test:sftp": "node test/sftp-test.js",
+    "test:http": "node test/http-test.js",
+    "test:ui": "node test/ui-smoke.js",
+    "test:race": "node test/ui-sync-race.js"
+  },
+  "dependencies": {
+    "@xterm/addon-fit": "^0.10.0",
+    "@xterm/addon-web-links": "^0.11.0",
+    "@xterm/xterm": "^5.5.0",
+    "express": "^5.2.0",
+    "ssh2": "^1.16.0",
+    "ws": "^8.18.0"
+  }
+}

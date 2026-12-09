@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>SSH Console</title>
+<link rel="stylesheet" href="/vendor/xterm/css/xterm.css" />
+<link rel="stylesheet" href="/style.css" />
+</head>
+<body>
+
+<!-- ============ 锁定屏 ============ -->
+<div class="lock-screen" id="lock-screen" hidden>
+  <form class="lock-card" id="lock-form" autocomplete="off">
+    <div class="lock-mark"></div>
+    <h1 id="lock-title">解锁配置库</h1>
+    <p id="lock-desc">输入主密码解密已保存的服务器凭据</p>
+    <input type="password" id="lock-password" placeholder="主密码" autocomplete="current-password" />
+    <input type="password" id="lock-password2" placeholder="再输入一次确认" autocomplete="new-password" hidden />
+    <button type="submit" id="lock-submit">解锁</button>
+    <p class="lock-error" id="lock-error" hidden></p>
+    <p class="lock-hint">主密码仅用于本地派生加密密钥，不会存盘，也不会外发。<br />忘记后只能删除 data/vault.json 重新开始。</p>
+  </form>
+</div>
+
+<!-- ============ 主界面 ============ -->
+<div class="app" id="app" hidden>
+  <aside class="sidebar">
+    <div class="brand">
+      <span class="brand-mark"></span>
+      <span class="brand-name">SSH Console</span>
+      <button class="icon-btn" id="btn-add" title="新建主机">+</button>
+    </div>
+
+    <div class="side-switch">
+      <button data-side="hosts" class="active">主机</button>
+      <button data-side="cmds">命令</button>
+    </div>
+
+    <div class="host-list" id="host-list"></div>
+
+    <div class="cmd-view" id="cmd-view" hidden>
+      <button class="cmd-add" id="btn-add-cmd">+ 新建命令</button>
+      <div id="cmd-manage-list"></div>
+    </div>
+
+    <div class="sidebar-foot">
+      <button class="side-action" id="btn-batch">批量执行</button>
+      <button class="side-action" id="btn-change-pw">修改主密码</button>
+      <button class="side-action danger" id="btn-lock">锁定并退出</button>
+    </div>
+  </aside>
+
+  <main class="main">
+    <div class="tabs" id="tabs">
+      <div class="tab placeholder">选择左侧主机开始连接</div>
+    </div>
+    <div class="panes" id="panes"></div>
+    <div class="quickbar" id="quickbar">
+      <span class="quick-label">快捷命令</span>
+      <div class="quick-list" id="quick-list"></div>
+      <button class="chip ghost" id="btn-edit-cmds" title="管理快捷命令">管理</button>
+    </div>
+  </main>
+</div>
+
+<!-- ============ 主机表单 ============ -->
+<div class="modal-backdrop" id="modal-host" hidden>
+  <form class="modal-card" id="host-form" autocomplete="off">
+    <h2 id="host-form-title">新建主机</h2>
+
+    <label>显示名称
+      <input name="name" placeholder="web-01" />
+    </label>
+
+    <div class="row">
+      <label class="grow">主机地址
+        <input name="host" placeholder="10.0.1.21 或 example.com" required />
+      </label>
+      <label class="port">端口
+        <input name="port" type="number" value="22" min="1" max="65535" />
+      </label>
+    </div>
+
+    <div class="row">
+      <label class="grow">用户名
+        <input name="username" placeholder="root" required />
+      </label>
+      <label class="grow">分组
+        <input name="group" placeholder="生产" />
+      </label>
+    </div>
+
+    <div class="segmented">
+      <label><input type="radio" name="authType" value="password" checked /><span>密码认证</span></label>
+      <label><input type="radio" name="authType" value="key" /><span>私钥认证</span></label>
+    </div>
+
+    <label data-auth="password">密码
+      <input name="password" type="password" placeholder="留空则保持原有密码" />
+    </label>
+
+    <div data-auth="key" hidden>
+      <label>私钥内容
+        <textarea name="privateKey" rows="5" placeholder="-----BEGIN OPENSSH PRIVATE KEY-----"></textarea>
+      </label>
+      <label>私钥口令（可选）
+        <input name="passphrase" type="password" placeholder="留空则保持原有口令" />
+      </label>
+    </div>
+
+    <label class="check">
+      <input type="checkbox" name="save" checked /> 保存到主机列表
+    </label>
+
+    <div class="modal-actions">
+      <button type="button" class="ghost danger" id="btn-host-delete" hidden>删除</button>
+      <span style="flex:1"></span>
+      <button type="button" class="ghost" data-close="modal-host">取消</button>
+      <button type="submit" class="primary" id="host-submit">连接</button>
+    </div>
+    <p class="form-error" id="host-error" hidden></p>
+  </form>
+</div>
+
+<!-- ============ 通用输入弹窗 ============ -->
+<div class="modal-backdrop" id="modal-prompt" hidden>
+  <form class="modal-card narrow" id="prompt-form">
+    <h2 id="prompt-title">输入</h2>
+    <label id="prompt-label">内容
+      <input name="value" id="prompt-value" />
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close="modal-prompt">取消</button>
+      <button type="submit" class="primary">确定</button>
+    </div>
+  </form>
+</div>
+
+<!-- ============ 确认弹窗 ============ -->
+<div class="modal-backdrop" id="modal-confirm" hidden>
+  <div class="modal-card narrow">
+    <h2 id="confirm-title">确认</h2>
+    <p id="confirm-text" class="confirm-text"></p>
+    <div class="modal-actions">
+      <button type="button" class="ghost" id="confirm-cancel">取消</button>
+      <button type="button" class="primary danger" id="confirm-ok">确定</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 文件编辑弹窗 ============ -->
+<div class="modal-backdrop" id="modal-file" hidden>
+  <div class="modal-card wide">
+    <div class="file-edit-head">
+      <h2 id="file-title">编辑文件</h2>
+      <span class="file-meta" id="file-meta"></span>
+    </div>
+    <textarea id="file-content" spellcheck="false"></textarea>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close="modal-file">关闭</button>
+      <button type="button" class="primary" id="file-save">保存</button>
+    </div>
+    <p class="form-error" id="file-error" hidden></p>
+  </div>
+</div>
+
+<!-- ============ 批量执行 ============ -->
+<div class="modal-backdrop" id="modal-batch" hidden>
+  <div class="modal-card wide">
+    <h2>批量执行</h2>
+    <div class="batch-body">
+      <div class="batch-hosts" id="batch-hosts"></div>
+      <div class="batch-right">
+        <label>命令
+          <input id="batch-cmd" placeholder="uptime" />
+        </label>
+        <div class="batch-actions">
+          <button class="primary" id="batch-run">执行</button>
+          <span class="batch-hint" id="batch-hint">选择主机后执行</span>
+        </div>
+        <div class="batch-results" id="batch-results"></div>
+      </div>
+    </div>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close="modal-batch">关闭</button>
+    </div>
+  </div>
+</div>
+
+<!-- ============ 修改主密码 ============ -->
+<div class="modal-backdrop" id="modal-password" hidden>
+  <form class="modal-card narrow" id="password-form" autocomplete="off">
+    <h2>修改主密码</h2>
+    <label>当前主密码
+      <input name="oldPassword" type="password" required />
+    </label>
+    <label>新主密码
+      <input name="newPassword" type="password" required minlength="4" />
+    </label>
+    <label>确认新主密码
+      <input name="confirmPassword" type="password" required minlength="4" />
+    </label>
+    <div class="modal-actions">
+      <button type="button" class="ghost" data-close="modal-password">取消</button>
+      <button type="submit" class="primary">确认修改</button>
+    </div>
+    <p class="form-error" id="password-error" hidden></p>
+  </form>
+</div>
+
+<div class="toast-wrap" id="toast-wrap"></div>
+
+<script src="/vendor/xterm/lib/xterm.js"></script>
+<script src="/vendor/addon-fit/lib/addon-fit.js"></script>
+<script src="/ui.js"></script>
+<script src="/sftp.js"></script>
+<script src="/app.js"></script>
+</body>
+</html>

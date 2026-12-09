@@ -1,0 +1,35 @@
+# 依赖
+node_modules/
+
+# 运行时数据：主机凭据密文、主密码 KDF 参数、快捷命令、连接日志
+data/
+data-backup-*/
+data-*/
+
+# 测试与调试产物
+.tmp/
+*.log
+test/mock-host-key.pem
+
+# 密钥 / 证书 / 环境变量
+# 这是一个 SSH 客户端项目，任何私钥、证书、环境配置都不要进仓库
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+id_rsa
+id_ed25519
+.env
+.env.*
+!.env.example
+
+# 助手工作区（本地笔记，非项目代码）
+.workbuddy/
+
+# 编辑器 / 系统
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+desktop.ini
