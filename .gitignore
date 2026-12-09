@@ -25,9 +25,6 @@ id_ed25519
 .env.*
 !.env.example
 
-# 助手工作区（本地笔记，非项目代码）
-.workbuddy/
-
 # 编辑器 / 系统
 .vscode/
 .idea/
